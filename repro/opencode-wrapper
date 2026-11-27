@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -e
+
+export XDG_CONFIG_HOME=/tmp/opencode-config
+mkdir -p "${XDG_CONFIG_HOME}/opencode"
+if [[ ! -f "${XDG_CONFIG_HOME}/opencode/opencode.json" ]]; then
+    cp /opt/opencode-config/opencode.json "${XDG_CONFIG_HOME}/opencode/opencode.json"
+fi
+# The plugin that saves the sessions, and the skills for this course: copied on every launch, so that the
+# versions in the image are the ones that are used.
+for d in plugins skills; do
+    mkdir -p "${XDG_CONFIG_HOME}/opencode/${d}"
+    cp -r "/opt/opencode-config/${d}/." "${XDG_CONFIG_HOME}/opencode/${d}/"
+done
+cp /opt/opencode-config/AGENTS.md "${XDG_CONFIG_HOME}/opencode/AGENTS.md"   # global rules, loaded in every session
+
+# Keep the session database in the workspace home, so that it is still there when the workspace is launched
+# again (only the workspace home is kept). The folder is hidden, so it is not submitted.
+export OPENCODE_DB="${OPENCODE_DB:-/home/coder/workspace/.opencode-data/opencode.db}"
+mkdir -p "$(dirname "${OPENCODE_DB}")"
+
+if [[ ( -z "${NRP_API_KEY:-}" || "${NRP_API_KEY:-}" == "xxx" ) &&
+      -z "${OPENCODE_CONFIG_CONTENT:-}" ]]; then
+    export OPENCODE_CONFIG_CONTENT='{"model":"kilo-anon/kilo-auto/free","disabled_providers":["NRP"]}'
+fi
+
+exec /opt/opencode/.opencode/bin/opencode "$@"

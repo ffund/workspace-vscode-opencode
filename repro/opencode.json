@@ -1,0 +1,97 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "NRP/qwen3",
+  "default_agent": "plan",
+  "autoupdate": false,
+  "provider": {
+    "NRP": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "NRP",
+      "options": {
+        "baseURL": "https://ellm.nrp-nautilus.io/v1",
+        "apiKey": "{env:NRP_API_KEY}"
+      },
+      "models": {
+        "gemma": {
+          "name": "gemma",
+          "limit": {
+            "context": 262144,
+            "output": 65536
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        },
+        "qwen3": {
+          "name": "qwen3",
+          "limit": {
+            "context": 1000000,
+            "output": 100000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        },
+        "deepseek-v4-flash": {
+          "name": "deepseek-v4-flash",
+          "limit": {
+            "context": 1048576,
+            "output": 100000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        },
+        "minimax": {
+          "name": "minimax",
+          "limit": {
+            "context": 1048576,
+            "output": 100000
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image",
+              "video"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        }
+      }
+    },
+    "kilo-anon": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Kilo Anonymous",
+      "options": {
+        "baseURL": "https://api.kilo.ai/api/gateway"
+      },
+      "models": {
+        "kilo-auto/free": {
+          "name": "Kilo Auto Free"
+        }
+      }
+    }
+  }
+}
