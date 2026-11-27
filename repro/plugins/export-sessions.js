@@ -8,9 +8,9 @@
 // .opencode-data/exports/<session id>.jsonl.gz (hidden, not submitted). gzip files can be joined end to end, so the submitted file
 // is just those pieces joined: after a turn, only the session that changed is exported and compressed again, and the cost doesn't
 // grow with the rest of the history. Compression runs off the main thread, so the agent doesn't pause.
-import { execFile } from "node:child_process";
+import { spawn } from "node:child_process";
 import { gzip } from "node:zlib";
-import { mkdir, readFile, readdir, rename, stat, writeFile } from "node:fs/promises";
+import { mkdir, open, readFile, readdir, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
@@ -22,9 +22,30 @@ const OPENCODE = process.env.OPENCODE_WRAPPER || "/usr/local/bin/opencode";
 const ID = /^ses_[A-Za-z0-9]+$/;
 const pending = new Map(); // session id -> timer, so that a burst of events gives one export
 
-// --pure: run without plugins, so that these commands don't load this plugin again
-const run = (args) => new Promise((resolve) =>
-  execFile(OPENCODE, [...args, "--pure"], { maxBuffer: 512 * 1024 * 1024 }, (err, stdout) => resolve(err ? null : stdout)));
+// --pure: run without plugins, so that these commands don't load this plugin again.
+// The output goes to a temporary file and not to a pipe: when its output is a pipe, `opencode export` stops after about
+// 330 KB, so a long session would be cut off and fail to parse.
+const TMPDIR = join(HOME, ".opencode-data");
+const run = async (args) => {
+  let fh = null, tmp = null;
+  try {
+    await mkdir(TMPDIR, { recursive: true });
+    tmp = join(TMPDIR, `.out-${process.pid}-${Math.random().toString(36).slice(2)}.tmp`);
+    fh = await open(tmp, "w");
+    const ok = await new Promise((resolve) => {
+      const child = spawn(OPENCODE, [...args, "--pure"], { stdio: ["ignore", fh.fd, "ignore"] });
+      child.on("error", () => resolve(false));
+      child.on("close", (code) => resolve(code === 0));
+    });
+    await fh.close(); fh = null;
+    return ok ? await readFile(tmp, "utf8") : null;
+  } catch {
+    return null;
+  } finally {
+    if (fh) await fh.close().catch(() => {});
+    if (tmp) await unlink(tmp).catch(() => {});
+  }
+};
 
 async function writeAtomic(dir, path, data) {
   const tmp = join(dir, `.${Date.now()}-${process.pid}-${Math.random().toString(36).slice(2)}.tmp`); // hidden: a half-written file is never submitted

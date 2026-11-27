@@ -3,6 +3,13 @@
   "model": "NRP/qwen3",
   "default_agent": "plan",
   "autoupdate": false,
+  "permission": {
+    "external_directory": {
+      "*": "ask",
+      "/tmp/**": "allow",
+      "/sys/fs/cgroup/**": "allow"
+    }
+  },
   "provider": {
     "NRP": {
       "npm": "@ai-sdk/openai-compatible",

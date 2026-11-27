@@ -14,6 +14,12 @@ This workspace is small. Plan every step of an experiment around these limits, a
 * **CPU:** there is no GPU, and the workspace gets about **one CPU** (a quota of 0.9 CPU). `nproc` shows the cores of the machine that hosts the workspace, not what the workspace gets, so don't use it to choose the number of parallel workers: parallel jobs only share the one CPU. That CPU is also slower than a laptop core (about 2 to 3 times slower for xgboost, scikit-learn SVMs and PyTorch), so time one unit of work here, not from memory of other machines.
 * **Disk:** there is no quota, but don't keep extra copies of the data.
 
+## Where the code and the files go
+
+* **Write the code in `Workbook.ipynb`.** Edit it directly, in new cells below the first cell (the first cell gets the data and the authors' code). Don't create other notebooks or `.py` scripts for the reproduction, and put helper functions in cells of the notebook too: the student submits only the notebook and the run records, so code that is not in `Workbook.ipynb` is not part of their work.
+* **Keep every file in the workspace folder** (`/home/coder/workspace`): data, converted data, features, checkpoints, outputs, and caches. Files anywhere else, including `/tmp` and `~/.cache`, are lost when the workspace is launched again. When a library downloads files to a cache (for example pre-trained weights in PyTorch or Hugging Face), point the cache into a hidden folder in the workspace, for example `/home/coder/workspace/.cache` (set `TORCH_HOME` or `HF_HOME` before the import, or pass the library's cache directory argument).
+* **Packages that you install are lost too.** The Python environment (`/home/coder/.venv`) is outside the workspace folder. Use the packages that are already installed when you can. If the experiment needs another package, install it from a cell near the top of `Workbook.ipynb` (`%pip install <package>`), so that running the notebook again after a restart installs it again, and tell the student.
+
 ## Before you load or run anything
 
 1. Look at what is there: `ls -lh data/`. Don't use `free -m` to find the memory limit: inside the workspace it shows the memory of the machine that hosts it, which is much larger, and **the limit above (about 1 GB) is the one to plan for**. To see the real limit and the current use: `cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.current` (in bytes; if `memory.max` says `max`, no limit is set there, and the figure above still applies).
